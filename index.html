@@ -1,116 +1,801 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Advanced Leaflet Map</title>
-    <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
-    <style>
-        #map {
-            height: 600px;
-            width: 100%;
-        }
-    </style>
+<meta charset="UTF-8">
+<title>NatureCo · Landholder Scoping Tool v3</title>
+<link href="https://api.mapbox.com/mapbox-gl-js/v3.4.0/mapbox-gl.css" rel="stylesheet"/>
+<script src="https://api.mapbox.com/mapbox-gl-js/v3.4.0/mapbox-gl.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--g:#8BBD2A;--t:#2A6E5E;--d:#2D3436;--l:#F5F7F2;--b:#DDE1D7;
+  --smg:#2E86AB;--wmg:#8B4513;--sba:#E63946;--es:#2A9D8F;--nes:#C8A000}
+body{font-family:'Segoe UI',system-ui,sans-serif;font-size:13px;background:var(--l);color:var(--d);
+     display:flex;flex-direction:column;height:100vh;overflow:hidden}
+#hdr{display:flex;align-items:center;gap:14px;padding:7px 16px;background:#fff;
+     border-bottom:3px solid var(--g);box-shadow:0 2px 6px #0001;flex-shrink:0;height:50px;z-index:10}
+.logo{height:28px;width:auto;display:block}
+#hdr h1{font-size:13px;font-weight:600;color:var(--d)}
+#hdr h1 small{display:block;font-size:11px;font-weight:400;color:#636e72}
+#wrap{display:flex;flex:1;overflow:hidden}
+#side{width:430px;background:#fff;border-right:1px solid var(--b);display:flex;flex-direction:column;overflow:hidden;flex-shrink:0;z-index:5}
+#tab-bar{display:flex;border-bottom:2px solid var(--b);flex-shrink:0;background:var(--l)}
+.tab-btn{flex:1;min-width:0;padding:6px 2px 5px;font-size:10px;font-weight:700;text-align:center;
+          cursor:pointer;border:none;background:none;text-transform:uppercase;letter-spacing:.4px;
+          color:#888;border-bottom:3px solid transparent;margin-bottom:-2px;white-space:nowrap;transition:all .15s}
+.tab-btn:hover{background:#e8f0e0}
+.tab-btn.active{background:#fff}
+.tab-btn.smg.active{color:var(--smg);border-bottom-color:var(--smg)}
+.tab-btn.wmg.active{color:var(--wmg);border-bottom-color:var(--wmg)}
+.tab-btn.sba.active{color:var(--sba);border-bottom-color:var(--sba)}
+.tab-btn.es.active {color:var(--es) ;border-bottom-color:var(--es)}
+.tab-btn.nes.active{color:var(--nes);border-bottom-color:var(--nes)}
+.tab-pane{display:none;flex-direction:column;flex:1;overflow:hidden}
+.tab-pane.active{display:flex}
+.pane-ctrl{padding:5px 8px;border-bottom:1px solid var(--b);flex-shrink:0;display:flex;gap:5px;align-items:center}
+.pane-ctrl select,.pane-ctrl input{flex:1;padding:4px 7px;border:1px solid var(--b);border-radius:5px;font-size:11.5px;outline:none;background:#fff}
+.pane-ctrl select:focus,.pane-ctrl input:focus{border-color:var(--g)}
+.pills{display:flex;gap:5px;padding:5px 8px;flex-wrap:wrap;border-bottom:1px solid var(--b);flex-shrink:0}
+.pill{border-radius:12px;padding:3px 10px;font-size:11px;font-weight:600;border:1px solid;white-space:nowrap}
+.pill.smg{background:#EBF4FB;color:var(--smg);border-color:#A9CCE3}
+.pill.wmg{background:#FAF0E6;color:var(--wmg);border-color:#C8A97B}
+.pill.sba{background:#FDEDEC;color:var(--sba);border-color:#F1948A}
+.pill.es {background:#E8F8F5;color:var(--es) ;border-color:#76D7C4}
+.pill.nes{background:#FDF8E8;color:var(--nes);border-color:#EAC06E}
+.tw{flex:1;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:11.5px}
+thead th{position:sticky;top:0;background:var(--t);color:#fff;padding:5px 7px;text-align:left;
+          white-space:nowrap;cursor:pointer;user-select:none;font-weight:600;font-size:11px;z-index:1}
+thead th:hover{background:#1f5247}
+thead th.sa::after{content:" ▲"}thead th.sd::after{content:" ▼"}
+tbody tr{cursor:pointer;border-bottom:1px solid var(--b)}
+tbody tr:hover{background:#EAF5D4}
+tbody tr.on{background:#C6E875!important;font-weight:600}
+td{padding:4px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+table{table-layout:fixed}
+thead th[data-col="0"],td:nth-child(1){width:95px;max-width:95px}
+thead th[data-col="2"],td:nth-child(3){width:72px;max-width:72px}
+thead th[data-col="3"],td:nth-child(4){width:60px;max-width:60px}
+td a{color:var(--t);text-decoration:none}td a:hover{text-decoration:underline}
+.nd{padding:28px;text-align:center;color:#b2bec3;font-size:12px}
+.nes-leg{padding:7px 8px;border-bottom:1px solid var(--b);flex-shrink:0;font-size:11px}
+.nes-leg h4{font-size:10px;text-transform:uppercase;letter-spacing:.5px;color:var(--t);margin-bottom:4px}
+.nl-row{display:flex;align-items:center;gap:5px;margin-bottom:2px}
+.nl-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
+#map{flex:1;min-width:0;position:relative}
+.mapboxgl-popup-content{font-family:'Segoe UI',system-ui,sans-serif;padding:12px 14px;border-radius:8px;min-width:260px;max-width:360px;font-size:12px}
+.pt{font-weight:700;font-size:13px;color:var(--t);margin-bottom:7px;padding-bottom:5px;border-bottom:2px solid var(--g)}
+.pg{display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
+.pk{color:#636e72;font-weight:600;white-space:nowrap}.pv{color:var(--d);word-break:break-word}
+.pl{color:var(--t);text-decoration:none;font-weight:600}.pl:hover{text-decoration:underline}
+#lctl{position:absolute;top:68px;right:10px;z-index:10;background:#ffffffee;
+       border:1px solid var(--b);border-radius:8px;padding:9px 12px;font-size:11px;
+       box-shadow:0 2px 8px #0002;min-width:200px;pointer-events:all}
+#lctl h3{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--t);margin-bottom:7px}
+.lc{display:flex;align-items:center;gap:7px;margin-bottom:4px;cursor:pointer;user-select:none}
+.lc input{cursor:pointer;accent-color:var(--g)}
+.ls-sep{height:1px;background:var(--b);margin:5px 0}
+#legend{position:absolute;bottom:28px;right:10px;z-index:10;background:#ffffffee;
+         border:1px solid var(--b);border-radius:8px;padding:10px 12px;font-size:11px;line-height:1.6;
+         box-shadow:0 2px 8px #0002;min-width:185px;pointer-events:all}
+#legend h3{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--t);margin-bottom:7px}
+.lr{display:flex;align-items:center;gap:7px;margin-bottom:3px}
+.ls{width:20px;height:12px;border-radius:2px;flex-shrink:0;border:1.5px solid #0003}
+.ld{width:11px;height:11px;border-radius:50%;flex-shrink:0}
+.lgrad{width:50px;height:12px;border-radius:2px;flex-shrink:0;border:1px solid #aaa;
+        background:linear-gradient(to right,#fff9c4,#f9a825,#66bb6a,#2e7d32,#1a3d1a)}
+#loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  background:#fff;border-radius:10px;padding:20px 28px;box-shadow:0 4px 20px #0003;
+  font-size:13px;color:var(--t);text-align:center;z-index:100}
+#loading-bar{width:200px;height:4px;background:#eee;border-radius:2px;margin-top:10px;overflow:hidden}
+#loading-fill{height:100%;background:var(--g);border-radius:2px;transition:width .3s;width:0%}
+</style>
 </head>
 <body>
-    <h1>Advanced Leaflet Map</h1>
-    <div id="map"></div>
-    <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
-    <script>
-        // Initialize the map
-        var map = L.map('map').setView([51.505, -0.09], 13);
+<div id="hdr">
+  <img class="logo" src="https://cdn.prod.website-files.com/69967c9b59c920ae6a9a0695/69967c9b59c920ae6a9a07d8_NatureCo-Positive-Colour-Logo.svg" alt="NatureCo">
+  <h1>Landholder Scoping Tool v3 <small>South MG · West MG · South BA · Espírito Santo · Nestlé</small></h1>
+</div>
+<div id="wrap">
+<div id="side">
+  <div id="tab-bar">
+    <button class="tab-btn smg active" data-tab="p-smg">South MG</button>
+    <button class="tab-btn wmg"        data-tab="p-wmg">West MG</button>
+    <button class="tab-btn sba"        data-tab="p-sba">South BA</button>
+    <button class="tab-btn es"         data-tab="p-es" >ES</button>
+    <button class="tab-btn nes"        data-tab="p-nes">Nestlé</button>
+  </div>
 
-        // Base layers
-        var osm = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-        });
+  <!-- South MG -->
+  <div id="p-smg" class="tab-pane active">
+    <div class="pills">
+      <span class="pill smg" id="pn-smg">— properties</span>
+      <span class="pill smg" id="pe-smg">— ha eligible</span>
+    </div>
+    <div class="pane-ctrl">
+      <select id="mf-smg"><option value="">All municipalities</option></select>
+      <input id="sq-smg" placeholder="Search…"/>
+    </div>
+    <div class="tw"><table id="t-smg"><thead></thead><tbody></tbody></table>
+    <div class="nd" id="nd-smg" style="display:none">No results.</div></div>
+  </div>
 
-        var satellite = L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', {
-            attribution: '&copy; <a href="https://www.opentopomap.org/">OpenTopoMap</a>'
-        });
+  <!-- West MG -->
+  <div id="p-wmg" class="tab-pane">
+    <div class="pills">
+      <span class="pill wmg" id="pn-wmg">— SIGEF records</span>
+      <span class="pill wmg" id="pe-wmg">— ha eligible</span>
+    </div>
+    <div class="pane-ctrl">
+      <select id="mf-wmg"><option value="">All municipalities</option></select>
+      <input id="sq-wmg" placeholder="Search…"/>
+    </div>
+    <div class="tw"><table id="t-wmg"><thead></thead><tbody></tbody></table>
+    <div class="nd" id="nd-wmg" style="display:none">No results.</div></div>
+  </div>
 
-        // Add OpenStreetMap base layer
-        osm.addTo(map);
+  <!-- South BA -->
+  <div id="p-sba" class="tab-pane">
+    <div class="pills">
+      <span class="pill sba" id="pn-sba">— SIGEF records</span>
+      <span class="pill sba" id="pe-sba">— ha eligible</span>
+    </div>
+    <div class="pane-ctrl">
+      <select id="mf-sba"><option value="">All municipalities</option></select>
+      <input id="sq-sba" placeholder="Search…"/>
+    </div>
+    <div class="tw"><table id="t-sba"><thead></thead><tbody></tbody></table>
+    <div class="nd" id="nd-sba" style="display:none">No results.</div></div>
+  </div>
 
-        // Custom marker with popup
-        var customIcon = L.icon({
-            iconUrl: 'https://leafletjs.com/examples/custom-icons/leaf-green.png',
-            shadowUrl: 'https://leafletjs.com/examples/custom-icons/leaf-shadow.png',
-            iconSize: [38, 95],
-            shadowSize: [50, 64],
-            iconAnchor: [22, 94],
-            shadowAnchor: [4, 62],
-            popupAnchor: [-3, -76]
-        });
+  <!-- ES -->
+  <div id="p-es" class="tab-pane">
+    <div class="pills">
+      <span class="pill es" id="pn-es">— SIGEF records</span>
+      <span class="pill es" id="pe-es">— ha eligible</span>
+    </div>
+    <div class="pane-ctrl">
+      <select id="mf-es"><option value="">All municipalities</option></select>
+      <input id="sq-es" placeholder="Search…"/>
+    </div>
+    <div class="tw"><table id="t-es"><thead></thead><tbody></tbody></table>
+    <div class="nd" id="nd-es" style="display:none">No results.</div></div>
+  </div>
 
-        var marker = L.marker([51.5, -0.09], {icon: customIcon}).addTo(map);
-        marker.bindPopup("<b>Hello world!</b><br>I am a custom marker.");
+  <!-- Nestlé -->
+  <div id="p-nes" class="tab-pane">
+    <div class="pills">
+      <span class="pill nes" id="pn-nes">— land titles</span>
+      <span class="pill nes" id="pn-nes2">— facilities</span>
+    </div>
+    <div class="nes-leg"><h4>Facility type</h4>
+      <div class="nl-row"><div class="nl-dot" style="background:#8B4513"></div>Cocoa Supply Farm</div>
+      <div class="nl-row"><div class="nl-dot" style="background:#4B2F1A"></div>Coffee Supply Farm</div>
+      <div class="nl-row"><div class="nl-dot" style="background:#C8A000"></div>Coffee-Nespresso AAA</div>
+      <div class="nl-row"><div class="nl-dot" style="background:#5B8DB8"></div>Fresh Milk Supply Farm</div>
+      <div class="nl-row"><div class="nl-dot" style="background:#A0522D"></div>Coffee Sourcing City</div>
+      <div class="nl-row"><div class="nl-dot" style="background:#7B2D8B"></div>Pulp Processing Mill</div>
+      <div class="nl-row"><div class="nl-dot" style="background:#2E8B57"></div>Sugar Processing Mill</div>
+      <div class="nl-row"><div class="nl-dot" style="background:#00CED1"></div>Water Factory</div>
+    </div>
+    <div class="pane-ctrl">
+      <select id="mf-nes"><option value="">All municipalities</option></select>
+      <input id="sq-nes" placeholder="Search…"/>
+    </div>
+    <div class="tw"><table id="t-nes"><thead></thead><tbody></tbody></table>
+    <div class="nd" id="nd-nes" style="display:none">No results.</div></div>
+  </div>
+</div>
 
-        // Polygon with popup and styling
-        var polygon = L.polygon([
-            [51.509, -0.08],
-            [51.503, -0.06],
-            [51.51, -0.047]
-        ], {
-            color: 'red',
-            fillColor: '#f03',
-            fillOpacity: 0.5
-        }).addTo(map);
+<div id="map">
+  <div id="loading">Loading map data…<div id="loading-bar"><div id="loading-fill"></div></div></div>
+  <div id="lctl">
+    <h3>Layers</h3>
+    <label class="lc"><input type="checkbox" id="lc-mun"  checked> Municipalities</label>
+    <div class="ls-sep"></div>
+    <label class="lc"><input type="checkbox" id="lc-sig"  checked> SIGEF Parcels</label>
+    <label class="lc"><input type="checkbox" id="lc-car"  checked> CAR Properties</label>
+    <div class="ls-sep"></div>
+    <label class="lc"><input type="checkbox" id="lc-nlt"  checked> Nestlé Land Titles</label>
+    <label class="lc"><input type="checkbox" id="lc-nfac" checked> Nestlé Facilities</label>
+    <div class="ls-sep"></div>
+    <label class="lc"><input type="checkbox" id="lc-elig"> Eligible Area</label>
+    <div class="ls-sep"></div>
+    <div style="font-size:10px;color:#aaa;margin-bottom:3px">Basemap</div>
+    <label class="lc"><input type="radio" name="basemap" value="light"> Light</label>
+    <label class="lc"><input type="radio" name="basemap" value="dark"> Dark</label>
+    <label class="lc"><input type="radio" name="basemap" value="streets" checked> Streets</label>
+    <label class="lc"><input type="radio" name="basemap" value="satellite"> Satellite (Esri)</label>
+    <label class="lc"><input type="radio" name="basemap" value="hybrid"> Hybrid (Esri)</label>
+  </div>
+  <div id="legend">
+    <h3>Legend</h3>
+    <div class="lr"><div class="ls" style="background:rgba(139,189,42,.35);border-color:#2A6E5E"></div>SIGEF Parcel</div>
+    <div class="lr"><div class="lgrad"></div><span style="font-size:10px">CAR (eligible %)</span></div>
+    <div class="lr" style="margin-left:4px;font-size:9.5px;color:#666">0% → 25% → 50% → 100%</div>
+    <div class="lr"><div class="ls" style="background:rgba(200,160,0,.2);border-color:#C8A000"></div>Nestlé Land Title</div>
+    <div class="lr"><div class="ld" style="background:#8B4513"></div>Nestlé Facility</div>
+    <div class="lr"><div style="width:20px;height:0;border-top:2px dashed rgba(100,100,100,0.6);flex-shrink:0"></div>Municipality</div>
+  </div>
+</div>
+</div>
 
-        polygon.bindPopup("I am a polygon.");
+<script>
+const MAPBOX_TOKEN = "pk.eyJ1IjoiZmlsaXBlc2lsdmVpcmEtbiIsImEiOiJjbXhxcnowenkwaW0zMnpweDZ1dzI5eDFoIn0.0n15CGzfKKFMe4RvwzcZnQ";
+mapboxgl.accessToken = MAPBOX_TOKEN;
 
-        // GeoJSON data with custom style and interaction
-        var geojsonData = {
-            "type": "FeatureCollection",
-            "features": [
-                {
-                    "type": "Feature",
-                    "geometry": {
-                        "type": "Polygon",
-                        "coordinates": [
-                            [
-                                [-0.09, 51.509],
-                                [-0.08, 51.503],
-                                [-0.07, 51.51],
-                                [-0.09, 51.509]
-                            ]
-                        ]
-                    },
-                    "properties": {
-                        "name": "Sample GeoJSON Polygon"
-                    }
-                }
-            ]
-        };
+const RAW = "https://raw.githubusercontent.com/FilipeSilveira-N/maplab/main";
 
-        function onEachFeature(feature, layer) {
-            if (feature.properties && feature.properties.name) {
-                layer.bindPopup(feature.properties.name);
-            }
+// All GeoJSON files to load
+const FILES = {
+  smg_car:   `${RAW}/smg_car.geojson`,
+  smg_mun:   `${RAW}/smg_mun.geojson`,
+  smg_sigef: `${RAW}/smg_sigef.geojson`,
+  wmg_car:   `${RAW}/wmg_car.geojson`,
+  wmg_sigef: `${RAW}/wmg_sigef.geojson`,
+  wmg_mun:   `${RAW}/wmg_mun.geojson`,
+  sba_car:   `${RAW}/sba_car.geojson`,
+  sba_sigef: `${RAW}/sba_sigef.geojson`,
+  sba_mun:   `${RAW}/sba_mun.geojson`,
+  es_car:    `${RAW}/es_car.geojson`,
+  es_mun:    `${RAW}/es_mun.geojson`,
+  es_sigef:  `${RAW}/es_sigef.geojson`,
+  nestle_lt:  `${RAW}/nestle_lt.geojson`,
+  nestle_fac: `${RAW}/nestle_fac.geojson`,
+  nestle_sigef:`${RAW}/nestle_sigef.geojson`,
+  smg_elig:  `${RAW}/smg_eligible_vec.geojson?v=2`,
+  wmg_elig:  `${RAW}/wmg_eligible_vec.geojson?v=2`,
+  sba_elig:  `${RAW}/sba_eligible_vec.geojson?v=2`,
+  es_elig:   `${RAW}/es_eligible_vec.geojson?v=2`,
+};
+
+const DATA = {}; // key -> array of feature properties
+
+// ── Choropleth helper ─────────────────────────────────────────────────
+function eligColorExpr() {
+  return ["step", ["coalesce", ["get","eligible_pct"], 0],
+    "#f5f5f5", 10, "#fff9c4", 25, "#f9a825", 50, "#66bb6a", 75, "#2e7d32", 90, "#1a3d1a"];
+}
+
+// ── Map setup ─────────────────────────────────────────────────────────
+const ESRI_SAT_STYLE = {
+  version: 8,
+  glyphs: "mapbox://fonts/mapbox/{fontstack}/{range}",
+  sources: {
+    "esri-sat": {
+      type: "raster",
+      tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+      tileSize: 256,
+      attribution: "© Esri, Maxar, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS"
+    }
+  },
+  layers: [{ id: "esri-sat-layer", type: "raster", source: "esri-sat" }]
+};
+
+const ESRI_HYBRID_STYLE = {
+  version: 8,
+  glyphs: "mapbox://fonts/mapbox/{fontstack}/{range}",
+  sources: {
+    "esri-sat": {
+      type: "raster",
+      tiles: ["https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}"],
+      tileSize: 256,
+      attribution: "© Esri, Maxar, GeoEye, Earthstar Geographics, CNES/Airbus DS, USDA, USGS"
+    },
+    "esri-ref": {
+      type: "raster",
+      tiles: ["https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}"],
+      tileSize: 256
+    }
+  },
+  layers: [
+    { id: "esri-sat-layer", type: "raster", source: "esri-sat" },
+    { id: "esri-ref-layer", type: "raster", source: "esri-ref" }
+  ]
+};
+
+const BASEMAP_STYLES = {
+  light:     "mapbox://styles/mapbox/light-v11",
+  dark:      "mapbox://styles/mapbox/dark-v11",
+  streets:   "mapbox://styles/mapbox/streets-v12",
+  satellite: ESRI_SAT_STYLE,
+  hybrid:    ESRI_HYBRID_STYLE
+};
+
+const map = new mapboxgl.Map({
+  container: "map",
+  style: BASEMAP_STYLES.streets,
+  center: [-50, -15],
+  zoom: 3,
+  antialias: true
+});
+map.addControl(new mapboxgl.NavigationControl(), "top-left");
+
+// ── Load all GeoJSONs then add layers ─────────────────────────────────
+const keys = Object.keys(FILES);
+let loaded = 0;
+const geojsons = {};
+
+function setProgress(pct) {
+  document.getElementById("loading-fill").style.width = pct + "%";
+}
+
+async function loadAll() {
+  await Promise.all(keys.map(async key => {
+    try {
+      const r = await fetch(FILES[key]);
+      if (!r.ok) { console.warn(`${key}: HTTP ${r.status} — skipped`); geojsons[key] = {type:"FeatureCollection",features:[]}; }
+      else geojsons[key] = await r.json();
+    } catch(e) {
+      console.warn(`${key}: ${e.message} — skipped`);
+      geojsons[key] = {type:"FeatureCollection",features:[]};
+    }
+    loaded++;
+    setProgress(Math.round(loaded / keys.length * 80));
+  }));
+}
+
+map.on("load", async () => {
+  setProgress(5);
+  await loadAll();
+  setProgress(85);
+
+  // Add sources
+  for (const [key, fc] of Object.entries(geojsons)) {
+    map.addSource(key, { type: "geojson", data: fc });
+    DATA[key] = fc.features.map(f => f.properties || {});
+  }
+
+  // Municipality boundaries — light gray dotted
+  const munSources = ["smg_mun","wmg_mun","sba_mun","es_mun"];
+  munSources.forEach(src => {
+    map.addLayer({ id: src+"-line", type:"line", source: src,
+      paint: { "line-color":"#c0c0c0", "line-width":0.8, "line-dasharray":[3,4], "line-opacity":0.75 }
+    });
+  });
+
+
+  // SIGEF parcels
+  [["wmg_sigef","rgba(139,189,42,0.3)","#2A6E5E"],
+   ["smg_sigef","rgba(139,189,42,0.3)","#2A6E5E"],
+   ["sba_sigef","rgba(139,189,42,0.3)","#2A6E5E"],
+   ["es_sigef", "rgba(139,189,42,0.3)","#2A6E5E"]].forEach(([src,fill,stroke]) => {
+    map.addLayer({id:src+"-fill",type:"fill",source:src,paint:{"fill-color":fill}});
+    map.addLayer({id:src+"-line",type:"line",source:src,paint:{"line-color":stroke,"line-width":1.2,"line-opacity":0.85}});
+  });
+
+  // CAR (choropleth)
+  ["smg_car","wmg_car","sba_car","es_car"].forEach(src => {
+    map.addLayer({id:src+"-fill",type:"fill",source:src,
+      paint:{"fill-color":eligColorExpr(),"fill-opacity":0.65}});
+    map.addLayer({id:src+"-line",type:"line",source:src,
+      paint:{"line-color":"#666","line-width":0.8,"line-opacity":0.7}});
+  });
+
+  // Nestlé land titles
+  map.addLayer({id:"nestle-lt-fill",type:"fill",source:"nestle_lt",
+    paint:{"fill-color":"#F0D080","fill-opacity":0.3}});
+  map.addLayer({id:"nestle-lt-line",type:"line",source:"nestle_lt",
+    paint:{"line-color":"#C8A000","line-width":1.2,"line-opacity":0.9}});
+
+  // Nestlé facilities
+  map.addLayer({id:"nestle-fac-circle",type:"circle",source:"nestle_fac", paint:{
+    "circle-radius":["case",["in","City",["coalesce",["get","full_name"],""]],9,6],
+    "circle-color":["coalesce",["get","color"],"#888"],
+    "circle-stroke-width":1.5,"circle-stroke-color":"#fff","circle-opacity":0.9
+  }});
+
+  setProgress(100);
+  document.getElementById("loading").style.display = "none";
+
+  setupPopups();
+  initTables();
+  setupLayerToggles();
+  setupBasemapSwitcher();
+  setupEligLayers();
+  document.getElementById("lc-elig").onchange = updateEligLayer;
+});
+
+// ── Layer group toggles ───────────────────────────────────────────────
+const LAYER_GROUPS = {
+  "lc-mun":  ["smg_mun-line","wmg_mun-line","sba_mun-line","es_mun-line"],
+  "lc-sig":  ["wmg_sigef-fill","wmg_sigef-line","smg_sigef-fill","smg_sigef-line","sba_sigef-fill","sba_sigef-line","es_sigef-fill","es_sigef-line"],
+  "lc-car":  ["smg_car-fill","smg_car-line","wmg_car-fill","wmg_car-line","sba_car-fill","sba_car-line","es_car-fill","es_car-line"],
+  "lc-nlt":  ["nestle-lt-fill","nestle-lt-line"],
+  "lc-nfac": ["nestle-fac-circle"],
+};
+
+function setupLayerToggles() {
+  Object.keys(LAYER_GROUPS).forEach(id => {
+    document.getElementById(id).onchange = function() {
+      LAYER_GROUPS[id].forEach(lid => {
+        if (map.getLayer(lid)) map.setLayoutProperty(lid,"visibility",this.checked?"visible":"none");
+      });
+    };
+  });
+}
+
+// ── Eligible area overlay (vector) ───────────────────────────────────
+const ELIG_SRC = { "p-smg":"smg_elig","p-wmg":"wmg_elig","p-sba":"sba_elig","p-es":"es_elig" };
+const ELIG_LAYERS = ["smg_elig-fill","wmg_elig-fill","sba_elig-fill","es_elig-fill"];
+
+function setupEligLayers() {
+  ["smg_elig","wmg_elig","sba_elig","es_elig"].forEach(src => {
+    if (!map.getLayer(src+"-fill")) {
+      map.addLayer({ id:src+"-fill", type:"fill", source:src,
+        paint:{"fill-color":"rgba(76,153,0,0.55)","fill-outline-color":"rgba(50,120,0,0.4)"},
+        layout:{"visibility":"none"} });
+    }
+  });
+}
+
+function updateEligLayer() {
+  const cb = document.getElementById("lc-elig");
+  ELIG_LAYERS.forEach(lid => {
+    if (map.getLayer(lid)) {
+      map.setLayoutProperty(lid, "visibility", cb?.checked ? "visible" : "none");
+    }
+  });
+}
+
+// ── Basemap switcher ─────────────────────────────────────────────────
+function setupBasemapSwitcher() {
+  document.querySelectorAll('input[name="basemap"]').forEach(radio => {
+    radio.onchange = function() {
+      if (!this.checked) return;
+      map.setStyle(BASEMAP_STYLES[this.value]);
+      map.once("style.load", () => {
+        // Re-add all sources and layers
+        for (const [key, fc] of Object.entries(geojsons)) {
+          if (!map.getSource(key)) map.addSource(key, {type:"geojson", data:fc});
         }
+        // Re-add all layers (same as initial setup)
+        ["smg_mun","wmg_mun","sba_mun","es_mun"].forEach(src => {
+          if (!map.getLayer(src+"-line")) map.addLayer({id:src+"-line",type:"line",source:src,
+            paint:{"line-color":"#c0c0c0","line-width":0.8,"line-dasharray":[3,4],"line-opacity":0.75}});
+        });
+        [["wmg_sigef","rgba(139,189,42,0.3)","#2A6E5E"],
+         ["sba_sigef","rgba(139,189,42,0.3)","#2A6E5E"],
+         ["smg_sigef","rgba(139,189,42,0.3)","#2A6E5E"],
+         ["es_sigef", "rgba(139,189,42,0.3)","#2A6E5E"]].forEach(([src,fill,stroke]) => {
+          if (!map.getLayer(src+"-fill")) {
+            map.addLayer({id:src+"-fill",type:"fill",source:src,paint:{"fill-color":fill}});
+            map.addLayer({id:src+"-line",type:"line",source:src,paint:{"line-color":stroke,"line-width":1.2}});
+          }
+        });
+        ["smg_car","wmg_car","sba_car","es_car"].forEach(src => {
+          if (!map.getLayer(src+"-fill")) {
+            map.addLayer({id:src+"-fill",type:"fill",source:src,paint:{"fill-color":eligColorExpr(),"fill-opacity":0.65}});
+            map.addLayer({id:src+"-line",type:"line",source:src,paint:{"line-color":"#666","line-width":0.8}});
+          }
+        });
+        if (!map.getLayer("nestle-lt-fill")) {
+          map.addLayer({id:"nestle-lt-fill",type:"fill",source:"nestle_lt",paint:{"fill-color":"#F0D080","fill-opacity":0.3}});
+          map.addLayer({id:"nestle-lt-line",type:"line",source:"nestle_lt",paint:{"line-color":"#C8A000","line-width":1.2}});
+        }
+        if (!map.getLayer("nestle-fac-circle")) {
+          map.addLayer({id:"nestle-fac-circle",type:"circle",source:"nestle_fac",paint:{
+            "circle-radius":["case",["in","City",["coalesce",["get","full_name"],""]],9,6],
+            "circle-color":["coalesce",["get","color"],"#888"],
+            "circle-stroke-width":1.5,"circle-stroke-color":"#fff","circle-opacity":0.9}});
+        }
+        setupPopups();
+        setupEligLayers();
+        updateEligLayer();
+        // Re-apply visibility state
+        Object.keys(LAYER_GROUPS).forEach(id => {
+          const checked = document.getElementById(id).checked;
+          LAYER_GROUPS[id].forEach(lid => {
+            if (map.getLayer(lid)) map.setLayoutProperty(lid,"visibility",checked?"visible":"none");
+          });
+        });
+      });
+    };
+  });
+}
 
-        var geojsonLayer = L.geoJSON(geojsonData, {
-            style: {
-                color: "blue",
-                weight: 2,
-                opacity: 0.5
-            },
-            onEachFeature: onEachFeature
-        }).addTo(map);
+// ── Popups ────────────────────────────────────────────────────────────
+function fmtHa(v){ return v!=null&&v!==""&&+v>0 ? (+v).toLocaleString("en-US",{maximumFractionDigits:1})+" ha" : null; }
+function fmtPct(v){ return v!=null&&v!==""&&+v>0 ? (+v).toLocaleString("en-US",{maximumFractionDigits:1})+"%" : null; }
+function fmtN(v){ return v!=null&&v!=="" ? (+v).toLocaleString("en-US",{maximumFractionDigits:2}) : null; }
+function fmtV(v){ return (v===null||v===undefined||v==="") ? null : String(v); }
+function row(k,v){ return (v!==null&&v!==undefined&&v!=="") ? `<span class="pk">${k}</span><span class="pv">${v}</span>` : ""; }
+const HUB_COLOR = {"South MG":"#2E86AB","West MG":"#8B4513","South BA":"#E63946","ES":"#2A9D8F","Nestle":"#C8A000"};
 
-        // Layer control
-        var baseLayers = {
-            "OpenStreetMap": osm,
-            "Satellite": satellite
-        };
+function carPopupHTML(p) {
+  const c = HUB_COLOR[p.hub]||"#2A6E5E";
+  const mun = p.municipio||p.car_municipio||"—";
+  const sigef = p.link_sigef?`<span class="pk">SIGEF link</span><span class="pv"><a class="pl" href="${p.link_sigef}" target="_blank">Open ↗</a></span>`:"";
+  return `<div class="pt" style="color:${c};border-color:${c}">${p.hub||"CAR"} — ${mun}</div>
+    <div class="pg">
+      ${row("CAR Code", fmtV(p.car_codigo||p.cod_imovel))}
+      ${row("Municipality", fmtV(mun))}
+      ${row("CAR area", fmtHa(p.num_area||p.car_area_ha))}
+      ${row("CAR status", fmtV(p.ind_status||p.car_status))}
+      ${row("CAR type", fmtV(p.ind_tipo||p.car_tipo))}
+      ${row("Condition", fmtV(p.des_condic||p.car_condicao))}
+      ${row("Fiscal modules", fmtN(p.mod_fiscal||p.car_modulos))}
+      ${row("Eligible area", fmtHa(p.eligible_ha))}
+      ${row("Eligible %", fmtPct(p.eligible_pct))}
+      ${sigef}
+    </div>`;
+}
 
-        var overlayLayers = {
-            "Custom Marker": marker,
-            "Polygon": polygon,
-            "GeoJSON Layer": geojsonLayer
-        };
+// WMG sigef has richer fields; SMG/ES sigef have leaner fields — handle both
+function sigefPopupHTML(p) {
+  const hub = p.hub||"SIGEF";
+  const c = HUB_COLOR[hub]||"#2A6E5E";
+  const name = p.nome_area||p.sigef_nome_area||hub;
+  const mun = p.car_municipio||p.sigef_municipio_sigef||p.municipio||"";
+  const link = p.link_sigef?`<span class="pk">SIGEF link</span><span class="pv"><a class="pl" href="${p.link_sigef}" target="_blank">Open ↗</a></span>`:"";
+  return `<div class="pt" style="color:${c};border-color:${c}">${name}</div>
+    <div class="pg">
+      ${row("CAR Code", fmtV(p.car_codigo))}
+      ${row("Municipality", fmtV(mun))}
+      ${row("Registry", fmtV(p.sigef_matricula))}
+      ${row("INCRA Code", fmtV(p.sigef_codigo_incra))}
+      ${row("Situação", fmtV(p.situacao||p.sigef_situacao))}
+      ${row("SIGEF Status", fmtV(p.status||p.sigef_status_sigef))}
+      ${row("Registry date", fmtV(p.sigef_data_registro))}
+      ${row("Approval date", fmtV(p.sigef_data_aprovacao))}
+      ${row("Parcel area", fmtHa(p.area_parcela_ha))}
+      ${row("Eligible area", fmtHa(p.area_elegivel_ha))}
+      ${row("Overlap", fmtHa(p.area_intersecao_ha))}
+      ${row("% of CAR", fmtPct(p.pct_do_car))}
+      ${row("% of parcel", fmtPct(p.pct_da_parcela))}
+      ${row("CAR area", fmtHa(p.area_car_ha))}
+      ${link}
+    </div>`;
+}
 
-        L.control.layers(baseLayers, overlayLayers).addTo(map);
-    </script>
+function rlPopupHTML(p) {
+  return `<div class="pt" style="color:#2A6E5E;border-color:#8BBD2A">Legal Reserve — South MG</div>
+    <div class="pg">
+      ${row("CAR Code", fmtV(p.cod_imovel))}
+      ${row("Area", fmtHa(p.num_area))}
+      ${row("Status", fmtV(p.ind_status))}
+    </div>`;
+}
+
+function nesltPopupHTML(p) {
+  const enriched = (DATA.nestle_lt||[]).find(r => r.cod_imovel === p.cod_imovel) || p;
+  const sigefUrl = enriched.link_sigef || p.link_sigef || null;
+  const link = sigefUrl?`<span class="pk">SIGEF link</span><span class="pv"><a class="pl" href="${sigefUrl}" target="_blank">Open ↗</a></span>`:"";
+  return `<div class="pt" style="color:#A07010;border-color:#C8A000">Nestlé — ${p.municipio||"—"} (${p.estado||"—"})</div>
+    <div class="pg">
+      ${row("Municipality", fmtV(p.municipio))}
+      ${row("State", fmtV(p.estado))}
+      ${row("Total area", fmtHa(p.num_area))}
+      ${link}
+    </div>`;
+}
+
+function nesfacPopupHTML(p) {
+  return `<div class="pt" style="color:#A07010;border-color:#C8A000">${p.full_name||p.name||"Facility"}</div>
+    <div class="pg">
+      ${row("Type", fmtV(p.full_name))}
+      ${row("Municipality", fmtV(p.municipio))}
+      ${row("State", fmtV(p.estado))}
+    </div>`;
+}
+
+function setupPopups() {
+  const popup = new mapboxgl.Popup({closeButton:true,closeOnClick:true,maxWidth:"380px"});
+  const clickLayers = {
+    "smg_car-fill":       p => carPopupHTML(p),
+    "wmg_car-fill":       p => carPopupHTML(p),
+    "sba_car-fill":       p => carPopupHTML(p),
+    "es_car-fill":        p => carPopupHTML(p),
+    "wmg_sigef-fill":     p => sigefPopupHTML(p),
+    "smg_sigef-fill":     p => sigefPopupHTML(p),
+    "sba_sigef-fill":     p => sigefPopupHTML(p),
+    "es_sigef-fill":      p => sigefPopupHTML(p),
+    "nestle-lt-fill":     p => nesltPopupHTML(p),
+    "nestle-fac-circle":  p => nesfacPopupHTML(p),
+  };
+  Object.entries(clickLayers).forEach(([lid, fn]) => {
+    map.on("click", lid, e => {
+      const p = e.features[0].properties;
+      popup.setLngLat(e.lngLat).setHTML(fn(p)).addTo(map);
+      const hubMap = {"South MG":"smg","West MG":"wmg","South BA":"sba","ES":"es","Nestle":"nes"};
+      const tab = hubMap[p.hub];
+      if (tab) selectRow(tab, p.car_codigo||p.cod_imovel||p.parcela_co||"");
+    });
+    map.on("mouseenter", lid, () => { map.getCanvas().style.cursor="pointer"; });
+    map.on("mouseleave", lid, () => { map.getCanvas().style.cursor=""; });
+  });
+}
+
+// ── Tables ────────────────────────────────────────────────────────────
+// Standard cols: Municipality | Eligible ha | Registry | SIGEF Name | SIGEF link
+// keyField: unique row identifier (not necessarily shown as column)
+const PANES = {
+  // SMG: eligible_ha native in smg_sigef (from raster analysis); no registry field in export
+  smg: { cols:["car_municipio","eligible_ha","sigef_matricula","nome_area","link_sigef"],
+         colL:["Municipality","Eligible ha","Registry","SIGEF Name","SIGEF"], si:1,
+         src:"smg_sigef", muniKey:"car_municipio", keyField:"parcela_co" },
+  // WMG: area_elegivel_ha = eligible, sigef_matricula = registry, sigef_nome_area = name
+  wmg: { cols:["car_municipio","area_elegivel_ha","sigef_matricula","sigef_nome_area","link_sigef"],
+         colL:["Municipality","Eligible ha","Registry","SIGEF Name","SIGEF"], si:1,
+         src:"wmg_sigef", muniKey:"car_municipio", keyField:"sigef_parcela" },
+  // SBA: eligible_ha from sba_car join, sigef_matricula native
+  sba: { cols:["car_municipio","eligible_ha","sigef_matricula","nome_area","link_sigef"],
+         colL:["Municipality","Eligible ha","Registry","SIGEF Name","SIGEF"], si:1,
+         src:"sba_sigef", muniKey:"car_municipio", keyField:"parcela_co" },
+  // ES: eligible_ha joined from es_car
+  es:  { cols:["car_municipio","eligible_ha","sigef_matricula","nome_area","link_sigef"],
+         colL:["Municipality","Eligible ha","Registry","SIGEF Name","SIGEF"], si:1,
+         src:"es_sigef", muniKey:"car_municipio", keyField:"parcela_co" },
+  // Nestlé: eligible_ha from raster analysis; + State column
+  nes: { cols:["municipio","estado","eligible_ha","sigef_matricula","sigef_nome_area","link_sigef"],
+         colL:["Municipality","State","Eligible ha","Registry","SIGEF Name","SIGEF"], si:2,
+         src:"nestle_lt", muniKey:"municipio", keyField:"cod_imovel" },
+};
+
+const tS = {};
+
+function initTables() {
+  // Enrich es_sigef with eligible_ha/eligible_pct from es_car (both use car_codigo)
+  if (DATA.es_sigef && DATA.es_car) {
+    const idx = {};
+    DATA.es_car.forEach(r => { if (r.car_codigo) idx[r.car_codigo] = r; });
+    DATA.es_sigef.forEach(r => {
+      const car = idx[r.car_codigo];
+      if (car) { r.eligible_ha = r.eligible_ha ?? car.eligible_ha; r.eligible_pct = r.eligible_pct ?? car.eligible_pct; }
+    });
+  }
+  // Enrich wmg_sigef with car_municipio from wmg_car (wmg_sigef only has numeric municipality codes)
+  if (DATA.wmg_sigef && DATA.wmg_car) {
+    const idx = {};
+    DATA.wmg_car.forEach(r => { if (r.car_codigo) idx[r.car_codigo] = r; });
+    DATA.wmg_sigef.forEach(r => {
+      if (!r.car_municipio) { const car = idx[r.car_codigo]; if (car) r.car_municipio = car.car_municipio; }
+    });
+  }
+  // Enrich nestle_lt with SIGEF fields from nestle_sigef (join by car_codigo = cod_imovel)
+  if (DATA.nestle_lt && DATA.nestle_sigef) {
+    const idx = {};
+    DATA.nestle_sigef.forEach(r => { if (r.car_codigo && !idx[r.car_codigo]) idx[r.car_codigo] = r; });
+    DATA.nestle_lt.forEach(r => {
+      const sig = idx[r.cod_imovel];
+      if (sig) {
+        r.sigef_nome_area  = r.sigef_nome_area  ?? sig.nome_area;
+        r.sigef_matricula  = r.sigef_matricula  ?? sig.sigef_matricula;
+        r.link_sigef       = r.link_sigef       ?? sig.link_sigef;
+        r.area_intersecao_ha = r.area_intersecao_ha ?? sig.area_intersecao_ha;
+      }
+    });
+  }
+
+  Object.entries(PANES).forEach(([tab, cfg]) => {
+    loadTab(tab, DATA[cfg.src], cfg.muniKey);
+  });
+  // Update Nestlé pills
+  const nlt = document.getElementById("pn-nes");
+  const nfac = document.getElementById("pn-nes2");
+  if (nlt) nlt.textContent = (DATA.nestle_lt||[]).length.toLocaleString("en-US") + " land titles";
+  if (nfac) nfac.textContent = (DATA.nestle_fac||[]).length.toLocaleString("en-US") + " facilities";
+}
+
+function loadTab(tab, rows, muniKey) {
+  if (!rows || !rows.length) return;
+  const cfg = PANES[tab];
+  tS[tab] = { all:[...rows], filtered:[...rows], sortCol:cfg.si, sortDir:-1, muni:"", search:"", muniKey };
+  const munis=[...new Set(rows.map(r=>r[muniKey]||"").filter(Boolean))].sort();
+  const sel=document.getElementById("mf-"+tab);
+  if (sel) { munis.forEach(m=>{const o=document.createElement("option");o.value=m;o.textContent=m;sel.appendChild(o);}); sel.onchange=()=>{tS[tab].muni=sel.value;applyF(tab);}; }
+  const sq=document.getElementById("sq-"+tab);
+  if (sq) sq.oninput=()=>{tS[tab].search=sq.value.toLowerCase();applyF(tab);};
+  buildHead(tab);
+  applyF(tab);
+}
+
+function buildHead(tab) {
+  const cfg=PANES[tab];
+  const thead=document.querySelector("#t-"+tab+" thead");
+  thead.innerHTML="";
+  const tr=document.createElement("tr");
+  cfg.cols.forEach((c,i)=>{
+    const th=document.createElement("th"); th.textContent=cfg.colL[i]; th.dataset.col=i;
+    th.onclick=()=>{tS[tab].sortCol===i?tS[tab].sortDir*=-1:(tS[tab].sortCol=i,tS[tab].sortDir=-1);renderT(tab);};
+    tr.appendChild(th);
+  });
+  thead.appendChild(tr);
+}
+
+function applyF(tab) {
+  const st=tS[tab],cfg=PANES[tab];
+  const mu=st.muni.toLowerCase(),sq=st.search;
+  const mf=st.muniKey||"municipio";
+  st.filtered=st.all.filter(r=>{
+    if(mu&&(r[mf]||"").toLowerCase()!==mu)return false;
+    if(sq){const hay=cfg.cols.map(c=>String(r[c]||"")).join(" ").toLowerCase();if(!hay.includes(sq))return false;}
+    return true;
+  });
+  renderT(tab); updPills(tab);
+}
+
+function renderT(tab) {
+  const st=tS[tab],cfg=PANES[tab],col=cfg.cols[st.sortCol];
+  const rows=[...st.filtered].sort((a,b)=>{
+    const av=a[col]??"",bv=b[col]??"";
+    return(typeof av==="number"&&typeof bv==="number")?st.sortDir*(av-bv):st.sortDir*String(av).localeCompare(String(bv));
+  });
+  document.querySelectorAll(`#t-${tab} thead th`).forEach((th,i)=>th.className=i===st.sortCol?(st.sortDir===-1?"sd":"sa"):"");
+  const tbody=document.querySelector("#t-"+tab+" tbody");
+  const nd=document.getElementById("nd-"+tab);
+  if(!rows.length){tbody.innerHTML="";nd.style.display="block";return;}
+  nd.style.display="none";
+  const kf = cfg.keyField || "car_codigo";
+  tbody.innerHTML=rows.map(r=>{
+    const key=r[kf]||"";
+    const cells=cfg.cols.map(c=>{
+      let v=r[c];
+      if(c==="link_sigef"&&v)return`<td><a href="${v}" target="_blank" onclick="event.stopPropagation()">↗</a></td>`;
+      if(typeof v==="number")v=v.toLocaleString("en-US",{maximumFractionDigits:1});
+      return`<td>${v??'—'}</td>`;
+    }).join("");
+    return`<tr data-key="${key}" data-tab="${tab}">${cells}</tr>`;
+  }).join("");
+  tbody.querySelectorAll("tr").forEach(tr=>tr.onclick=rowClick);
+}
+
+function updPills(tab) {
+  const st=tS[tab],cfg=PANES[tab];
+  const nEl=document.getElementById("pn-"+tab),eEl=document.getElementById("pe-"+tab);
+  if(nEl)nEl.textContent=st.filtered.length.toLocaleString("en-US")+" records";
+  if(eEl){
+    // Pick the eligible field present in this hub's data
+    const eligField = cfg.cols.includes("area_elegivel_ha")?"area_elegivel_ha":
+                      cfg.cols.includes("eligible_ha")?"eligible_ha":null;
+    if(eligField){
+      const kf=cfg.keyField||"car_codigo";
+      const seen=new Set();let tot=0;
+      st.filtered.forEach(r=>{const k=r[kf]||"";if(!seen.has(k)){seen.add(k);tot+=+(r[eligField]||0);}});
+      eEl.textContent=tot.toLocaleString("en-US",{maximumFractionDigits:0})+" ha eligible";
+    } else {
+      eEl.textContent="";
+    }
+  }
+}
+
+function rowClick(e) {
+  const tr=e.currentTarget,key=tr.dataset.key,tab=tr.dataset.tab;
+  tr.closest("tbody").querySelectorAll("tr").forEach(r=>r.classList.remove("on"));
+  tr.classList.add("on");
+  const cfg=PANES[tab]; if(!cfg||!key) return;
+  const src=cfg.src, kf=cfg.keyField||"car_codigo";
+  const feat=geojsons[src]?.features.find(f=>String(f.properties[kf]||"")=== String(key));
+  if(!feat?.geometry) return;
+  // Recursively collect all [lon, lat] leaf arrays from any geometry type
+  const coords=[];
+  const walk=(a)=>{
+    if(!Array.isArray(a)||!a.length)return;
+    if(typeof a[0]==="number"){coords.push(a);return;}
+    a.forEach(walk);
+  };
+  walk(feat.geometry.coordinates);
+  if(!coords.length)return;
+  const lngs=coords.map(c=>c[0]),lats=coords.map(c=>c[1]);
+  map.fitBounds([[Math.min(...lngs),Math.min(...lats)],[Math.max(...lngs),Math.max(...lats)]],{maxZoom:14,padding:60,animate:true});
+}
+
+function selectRow(tab,key) {
+  const tbody=document.querySelector("#t-"+tab+" tbody");
+  if(!tbody)return;
+  tbody.querySelectorAll("tr[data-key]").forEach(tr=>{
+    const on=tr.dataset.key===key;tr.classList.toggle("on",on);
+    if(on)tr.scrollIntoView({block:"nearest"});
+  });
+}
+
+// Tab switching
+document.querySelectorAll(".tab-btn").forEach(btn=>btn.onclick=()=>{
+  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+  document.querySelectorAll(".tab-pane").forEach(p=>p.classList.remove("active"));
+  btn.classList.add("active");
+  document.getElementById(btn.dataset.tab).classList.add("active");
+  updateEligLayer();
+});
+</script>
 </body>
 </html>
