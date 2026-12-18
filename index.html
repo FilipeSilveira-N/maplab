@@ -62,6 +62,8 @@ td a{color:var(--t);text-decoration:none}td a:hover{text-decoration:underline}
 .nl-row{display:flex;align-items:center;gap:5px;margin-bottom:2px}
 .nl-dot{width:10px;height:10px;border-radius:50%;flex-shrink:0}
 #map{flex:1;min-width:0;position:relative}
+.hover-pop{pointer-events:none}
+.hover-pop .mapboxgl-popup-content{min-width:0;padding:4px 9px;font-size:11.5px;font-weight:600;color:#1a3d1a}
 .mapboxgl-popup-content{font-family:'Segoe UI',system-ui,sans-serif;padding:12px 14px;border-radius:8px;min-width:260px;max-width:360px;font-size:12px}
 .pt{font-weight:700;font-size:13px;color:var(--t);margin-bottom:7px;padding-bottom:5px;border-bottom:2px solid var(--g)}
 .pg{display:grid;grid-template-columns:auto 1fr;gap:2px 10px}
@@ -193,7 +195,10 @@ td a{color:var(--t);text-decoration:none}td a:hover{text-decoration:underline}
     <label class="lc"><input type="checkbox" id="lc-mun"  checked> Municipalities</label>
     <div class="ls-sep"></div>
     <label class="lc"><input type="checkbox" id="lc-sig"  checked> SIGEF Parcels</label>
-    <label class="lc"><input type="checkbox" id="lc-car"  checked> CAR Properties</label>
+    <label class="lc"><input type="checkbox" id="lc-car"> CAR Properties</label>
+    <div class="ls-sep"></div>
+    <label class="lc"><input type="checkbox" id="lc-acc"> Accessed Properties</label>
+    <label class="lc"><input type="checkbox" id="lc-ws"> Watersheds</label>
     <div class="ls-sep"></div>
     <label class="lc"><input type="checkbox" id="lc-nlt"  checked> Nestlé Land Titles</label>
     <label class="lc"><input type="checkbox" id="lc-nfac" checked> Nestlé Facilities</label>
@@ -246,6 +251,8 @@ const FILES = {
   wmg_elig:  `${RAW}/wmg_eligible_vec.geojson?v=2`,
   sba_elig:  `${RAW}/sba_eligible_vec.geojson?v=2`,
   es_elig:   `${RAW}/es_eligible_vec.geojson?v=2`,
+  accessed:  `${RAW}/accessed_lt.geojson?t=${Date.now()}`,
+  watersheds:`${RAW}/watersheds.geojson`,
 };
 
 const DATA = {}; // key -> array of feature properties
@@ -310,6 +317,26 @@ const map = new mapboxgl.Map({
 });
 map.addControl(new mapboxgl.NavigationControl(), "top-left");
 
+// ── Extra layers (idempotent; called on initial load and after basemap change) ──
+const MUN_SOURCES = ["smg_mun","wmg_mun","sba_mun","es_mun"];
+
+function addMunHoverAndWatersheds() {
+  MUN_SOURCES.forEach(src => {
+    if (!map.getLayer(src+"-hover"))
+      map.addLayer({id:src+"-hover",type:"fill",source:src,paint:{"fill-color":"#000","fill-opacity":0}});
+  });
+  if (!map.getLayer("watersheds-fill")) {
+    map.addLayer({id:"watersheds-fill",type:"fill",source:"watersheds",paint:{"fill-color":"#3A8DDE","fill-opacity":0.15}});
+    map.addLayer({id:"watersheds-line",type:"line",source:"watersheds",paint:{"line-color":"#1F5FA8","line-width":1.4,"line-opacity":0.9}});
+  }
+}
+
+function addAccessedLayer() {
+  if (map.getLayer("accessed-fill")) return;
+  map.addLayer({id:"accessed-fill",type:"fill",source:"accessed",paint:{"fill-color":"#8E3FA8","fill-opacity":0.4}});
+  map.addLayer({id:"accessed-line",type:"line",source:"accessed",paint:{"line-color":"#5E1F78","line-width":1.6,"line-opacity":0.95}});
+}
+
 // ── Load all GeoJSONs then add layers ─────────────────────────────────
 const keys = Object.keys(FILES);
 let loaded = 0;
@@ -352,7 +379,7 @@ map.on("load", async () => {
       paint: { "line-color":"#c0c0c0", "line-width":0.8, "line-dasharray":[3,4], "line-opacity":0.75 }
     });
   });
-
+  addMunHoverAndWatersheds();
 
   // SIGEF parcels
   [["wmg_sigef","rgba(139,189,42,0.3)","#2A6E5E"],
@@ -377,6 +404,8 @@ map.on("load", async () => {
   map.addLayer({id:"nestle-lt-line",type:"line",source:"nestle_lt",
     paint:{"line-color":"#C8A000","line-width":1.2,"line-opacity":0.9}});
 
+  addAccessedLayer();
+
   // Nestlé facilities
   map.addLayer({id:"nestle-fac-circle",type:"circle",source:"nestle_fac", paint:{
     "circle-radius":["case",["in","City",["coalesce",["get","full_name"],""]],9,6],
@@ -393,16 +422,28 @@ map.on("load", async () => {
   setupBasemapSwitcher();
   setupEligLayers();
   document.getElementById("lc-elig").onchange = updateEligLayer;
+  applyLayerVisibility();
 });
 
 // ── Layer group toggles ───────────────────────────────────────────────
 const LAYER_GROUPS = {
-  "lc-mun":  ["smg_mun-line","wmg_mun-line","sba_mun-line","es_mun-line"],
+  "lc-mun":  ["smg_mun-line","wmg_mun-line","sba_mun-line","es_mun-line","smg_mun-hover","wmg_mun-hover","sba_mun-hover","es_mun-hover"],
+  "lc-acc":  ["accessed-fill","accessed-line"],
+  "lc-ws":   ["watersheds-fill","watersheds-line"],
   "lc-sig":  ["wmg_sigef-fill","wmg_sigef-line","smg_sigef-fill","smg_sigef-line","sba_sigef-fill","sba_sigef-line","es_sigef-fill","es_sigef-line"],
   "lc-car":  ["smg_car-fill","smg_car-line","wmg_car-fill","wmg_car-line","sba_car-fill","sba_car-line","es_car-fill","es_car-line"],
   "lc-nlt":  ["nestle-lt-fill","nestle-lt-line"],
   "lc-nfac": ["nestle-fac-circle"],
 };
+
+function applyLayerVisibility() {
+  Object.keys(LAYER_GROUPS).forEach(id => {
+    const checked = document.getElementById(id).checked;
+    LAYER_GROUPS[id].forEach(lid => {
+      if (map.getLayer(lid)) map.setLayoutProperty(lid,"visibility",checked?"visible":"none");
+    });
+  });
+}
 
 function setupLayerToggles() {
   Object.keys(LAYER_GROUPS).forEach(id => {
@@ -453,6 +494,7 @@ function setupBasemapSwitcher() {
           if (!map.getLayer(src+"-line")) map.addLayer({id:src+"-line",type:"line",source:src,
             paint:{"line-color":"#c0c0c0","line-width":0.8,"line-dasharray":[3,4],"line-opacity":0.75}});
         });
+        addMunHoverAndWatersheds();
         [["wmg_sigef","rgba(139,189,42,0.3)","#2A6E5E"],
          ["sba_sigef","rgba(139,189,42,0.3)","#2A6E5E"],
          ["smg_sigef","rgba(139,189,42,0.3)","#2A6E5E"],
@@ -472,6 +514,7 @@ function setupBasemapSwitcher() {
           map.addLayer({id:"nestle-lt-fill",type:"fill",source:"nestle_lt",paint:{"fill-color":"#F0D080","fill-opacity":0.3}});
           map.addLayer({id:"nestle-lt-line",type:"line",source:"nestle_lt",paint:{"line-color":"#C8A000","line-width":1.2}});
         }
+        addAccessedLayer();
         if (!map.getLayer("nestle-fac-circle")) {
           map.addLayer({id:"nestle-fac-circle",type:"circle",source:"nestle_fac",paint:{
             "circle-radius":["case",["in","City",["coalesce",["get","full_name"],""]],9,6],
@@ -481,13 +524,7 @@ function setupBasemapSwitcher() {
         setupPopups();
         setupEligLayers();
         updateEligLayer();
-        // Re-apply visibility state
-        Object.keys(LAYER_GROUPS).forEach(id => {
-          const checked = document.getElementById(id).checked;
-          LAYER_GROUPS[id].forEach(lid => {
-            if (map.getLayer(lid)) map.setLayoutProperty(lid,"visibility",checked?"visible":"none");
-          });
-        });
+        applyLayerVisibility();
       });
     };
   });
@@ -569,6 +606,19 @@ function nesltPopupHTML(p) {
     </div>`;
 }
 
+function accessedPopupHTML(p) {
+  return `<div class="pt" style="color:#5E1F78;border-color:#8E3FA8">${p["Landholder"]||"Accessed property"}</div>
+    <div class="pg">
+      ${row("Landholder name", fmtV(p["Landholder"]))}
+      ${row("Landholder status", fmtV(p["Landhold_1"]))}
+      ${row("Pipeline phase", fmtV(p["Pipeline p"]))}
+      ${row("Land title", fmtV(p["Land Title"]))}
+      ${row("Property name", fmtV(p["Property n"]))}
+      ${row("Property area", fmtHa(p["Property a"]))}
+      ${row("Planting site area", fmtHa(p["Planting s"]))}
+    </div>`;
+}
+
 function nesfacPopupHTML(p) {
   return `<div class="pt" style="color:#A07010;border-color:#C8A000">${p.full_name||p.name||"Facility"}</div>
     <div class="pg">
@@ -591,6 +641,7 @@ function setupPopups() {
     "es_sigef-fill":      p => sigefPopupHTML(p),
     "nestle-lt-fill":     p => nesltPopupHTML(p),
     "nestle-fac-circle":  p => nesfacPopupHTML(p),
+    "accessed-fill":      p => accessedPopupHTML(p),
   };
   Object.entries(clickLayers).forEach(([lid, fn]) => {
     map.on("click", lid, e => {
@@ -603,7 +654,28 @@ function setupPopups() {
     map.on("mouseenter", lid, () => { map.getCanvas().style.cursor="pointer"; });
     map.on("mouseleave", lid, () => { map.getCanvas().style.cursor=""; });
   });
+
+  if (!munHoverReady) {
+    munHoverReady = true;
+    map.on("mousemove", e => {
+      const layers = [...MUN_SOURCES.map(s => s+"-hover"), "watersheds-fill"]
+        .filter(l => map.getLayer(l) && map.getLayoutProperty(l,"visibility") !== "none");
+      const fs = layers.length ? map.queryRenderedFeatures(e.point, {layers}) : [];
+      const esc = s => String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;");
+      const mun = fs.find(f => f.layer.id.endsWith("-hover"));
+      const ws  = fs.find(f => f.layer.id === "watersheds-fill");
+      const lines = [];
+      if (mun) lines.push(esc(mun.properties.MN_ES || mun.properties.ADM2_PT || ""));
+      if (ws)  lines.push("Watershed: " + esc(ws.properties.DNS_NM || "—"));
+      if (lines.length) munHoverPopup.setLngLat(e.lngLat).setHTML(lines.join("<br>")).addTo(map);
+      else munHoverPopup.remove();
+    });
+    map.getCanvas().addEventListener("mouseleave", () => munHoverPopup.remove());
+  }
 }
+
+let munHoverReady = false;
+const munHoverPopup = new mapboxgl.Popup({closeButton:false,closeOnClick:false,className:"hover-pop",offset:12});
 
 // ── Tables ────────────────────────────────────────────────────────────
 // Standard cols: Municipality | Eligible ha | Registry | SIGEF Name | SIGEF link
